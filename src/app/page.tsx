@@ -1,65 +1,106 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { reviewApi, productApi } from '@/lib/api';
+import { ReviewCard, ProductCard, LoadingSpinner } from '@/components/Components';
+
+export default function HomePage() {
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      reviewApi.getLatest(6),
+      productApi.getAll(),
+    ]).then(([revRes, prodRes]) => {
+      setReviews(revRes.data || []);
+      setProducts((prodRes.data || []).filter((p: any) => !p.disabled).slice(0, 6));
+    }).catch(console.error).finally(() => setLoading(false));
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div>
+      {/* Hero */}
+      <section className="hero">
+        <div className="container hero-content">
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 'var(--radius-full)', padding: '8px 20px', fontSize: '0.875rem', color: 'var(--color-primary)', marginBottom: 32, fontWeight: 600 }}>
+            ✨ Nền tảng đánh giá sản phẩm hàng đầu
+          </div>
+          <h1 className="hero-title">
+            Đánh giá thật.<br />Mua sắm thông minh.
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="hero-subtitle">
+            Khám phá hàng ngàn đánh giá sản phẩm từ người dùng thực tế.
+            Chia sẻ trải nghiệm và giúp cộng đồng mua sắm tốt hơn.
           </p>
+          <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link href="/products" className="btn btn-primary btn-lg">🚀 Khám phá sản phẩm</Link>
+            <Link href="/register" className="btn btn-ghost btn-lg">✏️ Viết đánh giá</Link>
+          </div>
+
+          {/* Stats */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, marginTop: 80, maxWidth: 500, margin: '80px auto 0' }}>
+            {[
+              { value: products.length + '+', label: 'Sản phẩm' },
+              { value: reviews.length + '+', label: 'Đánh giá' },
+              { value: '5★', label: 'Trải nghiệm' },
+            ].map((s) => (
+              <div key={s.label} className="stat-card">
+                <div className="stat-value">{s.value}</div>
+                <div className="stat-label">{s.label}</div>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Products */}
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="container">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+            <div>
+              <h2 className="section-title">📦 Sản phẩm nổi bật</h2>
+              <p className="section-subtitle">Những sản phẩm được đánh giá cao nhất</p>
+            </div>
+            <Link href="/products" className="btn btn-outline">Xem tất cả →</Link>
+          </div>
+          {loading ? <LoadingSpinner /> : (
+            <div className="grid grid-3">
+              {products.map((p) => <ProductCard key={p.productID} product={p} />)}
+            </div>
+          )}
         </div>
-      </main>
+      </section>
+
+      {/* Reviews */}
+      <section className="section" style={{ background: 'rgba(255,255,255,0.02)' }}>
+        <div className="container">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+            <div>
+              <h2 className="section-title">💬 Đánh giá mới nhất</h2>
+              <p className="section-subtitle">Chia sẻ từ cộng đồng người dùng</p>
+            </div>
+          </div>
+          {loading ? <LoadingSpinner /> : (
+            <div className="grid grid-2">
+              {reviews.map((r) => <ReviewCard key={r.reviewID} review={r} />)}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="section">
+        <div className="container" style={{ textAlign: 'center' }}>
+          <div style={{ background: 'var(--gradient-brand-subtle)', border: '1px solid rgba(99,102,241,0.2)', borderRadius: 'var(--radius-xl)', padding: '60px 40px' }}>
+            <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: 16 }}>Bạn đã dùng sản phẩm nào chưa?</h2>
+            <p style={{ color: 'var(--color-text-muted)', marginBottom: 32, fontSize: '1.1rem' }}>Chia sẻ trải nghiệm của bạn và giúp hàng ngàn người mua sắm thông minh hơn!</p>
+            <Link href="/register" className="btn btn-primary btn-lg">Bắt đầu ngay →</Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
